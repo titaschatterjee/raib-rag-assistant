@@ -221,3 +221,7 @@ __marimo__/
 
 # Streamlit
 .streamlit/secrets.toml
+
+# Data (downloaded PDFs, indexes)
+data/
+.DS_Store

@@ -32,7 +32,7 @@ SEP = " › "        # section path separator
 MONTHS = "January|February|March|April|May|June|July|August|September|October|November|December"
 RE_HEADING = re.compile(r"^(#{1,6})\s+(.*?)\s*$")
 RE_REPORT_LINE = re.compile(r"^Report \d{2}/\d{4}\b")
-RE_MONTH_LINE = re.compile(rf"^({MONTHS}) \d{{4}}$")
+RE_MONTH_LINE = re.compile(rf"^(v\d+\s+)?({MONTHS}) \d{{4}}$")
 RE_NUMBER_LINE = re.compile(r"^\d{1,3}$")
 RE_PICTURE = re.compile(r"<!-- Start of picture text -->.*?<!-- End of picture text -->", re.S)
 RE_MARKER = re.compile(r"^<!-- page-end (\d+) -->$")
@@ -71,15 +71,18 @@ def strip_page_furniture(md):
     for k, i in enumerate(filled):
         if not RE_REPORT_LINE.match(lines[i].strip()):
             continue
-        following = [lines[j].strip() for j in filled[k + 1:k + 3]]
-        if len(following) < 2:
-            continue
-        kinds = {"month" if RE_MONTH_LINE.match(x) else "num" if RE_NUMBER_LINE.match(x) else "other"
-                 for x in following}
-        if kinds == {"month", "num"}:
-            page = next(x for x in following if RE_NUMBER_LINE.match(x))
-            drop.update([i] + filled[k + 1:k + 3])
-            markers[i] = f"<!-- page-end {page} -->"
+        # Month and page number may both follow the report line, or sit one either side of it.
+        for window in (filled[k + 1:k + 3], filled[max(k - 1, 0):k] + filled[k + 1:k + 2]):
+            following = [lines[j].strip() for j in window]
+            if len(following) < 2:
+                continue
+            kinds = {"month" if RE_MONTH_LINE.match(x) else "num" if RE_NUMBER_LINE.match(x) else "other"
+                     for x in following}
+            if kinds == {"month", "num"}:
+                page = next(x for x in following if RE_NUMBER_LINE.match(x))
+                drop.update([i] + window)
+                markers[i] = f"<!-- page-end {page} -->"
+                break
     kept = [markers.get(i, line) for i, line in enumerate(lines) if i not in drop or i in markers]
     kept = [line for line in kept if not RE_STRAY.match(line.strip())]   # odd layouts, blank pages
     return "\n".join(kept)

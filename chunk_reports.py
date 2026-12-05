@@ -14,7 +14,8 @@ Design (agreed in session):
   - Figure OCR text (<!-- Start of picture text --> ...) is removed; figure captions stay.
   - Section path built from a heading STACK: "Analysis > Identification of causal factors".
   - Numbered RAIB paragraphs are never split; a chunk never crosses a section boundary.
-  - Consecutive paragraphs are grouped up to MAX_TOKENS.
+  - Consecutive paragraphs are grouped up to MAX_TOKENS, counted with the embedding
+    model's own tokenizer so no chunk exceeds its 512-token input limit.
   - Each chunk starts with a contextual header: report, date, section path, paragraphs.
 """
 import json
@@ -25,14 +26,16 @@ from pathlib import Path
 CLEAN_DIR = Path("data/clean")
 CHUNK_DIR = Path("data/chunks")
 META_FILE = Path("data/metadata.jsonl")
-MAX_TOKENS = 400   # target chunk size: a hyperparameter to tune against the eval later
-HARD_MAX = 480     # above this a single paragraph is split; small embedding models truncate at ~512 tokens
+EMBED_MODEL = "BAAI/bge-small-en-v1.5"   # the embedding model the chunks must fit
+EMBED_LIMIT = 512  # that model reads at most 512 tokens; anything beyond is silently cut off
+MAX_TOKENS = 380   # target body size when grouping paragraphs (header adds ~30-60 tokens)
+HARD_MAX = 440     # a single paragraph above this is split, so body + header stays under EMBED_LIMIT
 SEP = " › "        # section path separator
 
 MONTHS = "January|February|March|April|May|June|July|August|September|October|November|December"
 RE_HEADING = re.compile(r"^(#{1,6})\s+(.*?)\s*$")
 RE_REPORT_LINE = re.compile(r"^Report \d{2}/\d{4}\b")
-RE_MONTH_LINE = re.compile(rf"^(v\d+\s+)?({MONTHS}) \d{{4}}$")
+RE_MONTH_LINE = re.compile(rf"^(v\d+\s+)?({MONTHS}) \d{{4}}$")   # optional version prefix, e.g. "v2 February 2024"
 RE_NUMBER_LINE = re.compile(r"^\d{1,3}$")
 RE_PICTURE = re.compile(r"<!-- Start of picture text -->.*?<!-- End of picture text -->", re.S)
 RE_MARKER = re.compile(r"^<!-- page-end (\d+) -->$")
@@ -43,9 +46,21 @@ RE_SUBITEM = re.compile(r"^\s*(?:[-*]\s+)?\(?(?:[a-z]|[ivx]{1,4})[.)]\s")
 RE_PARA = re.compile(r"^(?:[-*]\s+)?(\*\*)?(\d{1,3})(?:\*\*)?\s+\S")
 
 
-def ntok(text):
-    """Rough token estimate (1 token ~ 4 characters)."""
-    return len(text) // 4
+# Count tokens with the embedding model's OWN tokenizer, so every chunk truly fits its limit.
+# Falls back to a rough estimate (1 token ~ 4 characters) if the tokenizer can't be loaded.
+try:
+    from transformers import AutoTokenizer
+    _TOK = AutoTokenizer.from_pretrained(EMBED_MODEL)
+    _TOK.model_max_length = 1_000_000          # we only count tokens here; silence length warnings
+    TOKEN_COUNTER = f"{EMBED_MODEL} tokenizer"
+
+    def ntok(text):
+        return len(_TOK.encode(text, add_special_tokens=True))
+except Exception:
+    TOKEN_COUNTER = "estimate (characters / 4)"
+
+    def ntok(text):
+        return len(text) // 4
 
 
 def plain(text):
@@ -324,6 +339,7 @@ def main(only=None):
     CHUNK_DIR.mkdir(parents=True, exist_ok=True)
 
     all_records = []
+    print(f"Token counts: {TOKEN_COUNTER}\n")
     print(f"{'report':45s} {'paras':>5s} {'chunks':>6s} {'avg_tok':>7s} {'max_tok':>7s} "
           f"{'oversize':>8s} {'leftover':>8s}")
     for f in sorted(CLEAN_DIR.glob("*.md")):
@@ -339,7 +355,7 @@ def main(only=None):
         recs = build_chunks(units, m, f.stem)
 
         sizes = [r["n_tokens"] for r in recs]
-        oversize = sum(s > HARD_MAX + 60 for s in sizes)   # 60 ~ room for the header
+        oversize = sum(s > EMBED_LIMIT for s in sizes)     # would be truncated when embedded
         leftover = sum(1 for r in recs for line in r["body"].splitlines()
                        if RE_REPORT_LINE.match(line.strip()))
         print(f"{f.stem:45s} {last_para:5d} {len(recs):6d} {sum(sizes) // max(len(recs), 1):7d} "

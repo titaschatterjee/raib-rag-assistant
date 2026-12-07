@@ -1,0 +1,26 @@
+id,type,question,relevant_reports
+q01,specific,What caused the Haddiscoe washout?,07-2023_haddiscoe
+q02,specific,Why did the passenger train derail at Carmont?,02-2022_carmont
+q03,specific,What happened in the landslip and derailment at Loch Eilt?,10-2018_loch-eilt
+q04,specific,How were the two track workers struck at Port Glasgow?,03-2026_port-glasgow
+q05,cross-report,Which accidents were caused by landslips?,10-2018_loch-eilt;11-2017_watford;08-2014_landslips;02-2022_carmont
+q06,cross-report,Which accidents involved collisions between engineering machines or road-rail vehicles?,11-2024_strood;09-2022_ramsden-bellhouse
+q07,cross-report,Which accidents were caused by flooding or water washing out the track?,07-2023_haddiscoe;14-2013_embankment-failure-near-knockmore;03-2017_baildon;04-2020_corby;02-2022_carmont
+q08,recommendation,What did RAIB recommend about level crossings?,01-2023_lady-howard
+q09,recommendation,What did RAIB recommend to Network Rail about managing flood risk from tidal flood defences?,07-2023_haddiscoe
+q10,unanswerable,What did RAIB conclude about the 2026 Leeds derailment?,
+q11,specific,What happened when the train hit material washed out from a cutting slope at Corby?,04-2020_corby
+q12,specific,What caused the passenger train derailment at Grange-over-Sands?,02-2025_grange-over-sands
+q13,specific,What caused the structural failure of Lamington viaduct?,22-2016_lamington
+q14,specific,What happened when trains passed over washed out track at Baildon?,03-2017_baildon
+q15,specific,What happened in the derailment and subsequent collision at Watford?,11-2017_watford
+q16,specific,Why did the freight train derail at Audenshaw?,10-2025_audenshaw
+q17,specific,What happened in the freight train derailment at London Gateway?,14-2023_london-gateway
+q18,recommendation,What did RAIB recommend after the buffer stop collision at Kirkby?,07-2022_kirkby
+q19,specific,What happened in the near miss between a rail grinding train and a passenger train at Sileby Junction?,06-2022_sileby
+q20,hard-negative,What happened in the collision at Knockmore Junction?,20-2016_knockmore-junction
+q21,hard-negative,What caused the embankment failure near Knockmore?,14-2013_embankment-failure-near-knockmore
+q22,recommendation,What did RAIB recommend about drainage and earthworks after the Carmont derailment?,02-2022_carmont
+q23,cross-report,Which accidents involved freight train derailments?,10-2025_audenshaw;14-2023_london-gateway;08-2014_landslips
+q24,cross-report,Which accidents involved engineering trains or on-track machines?,11-2024_strood;09-2022_ramsden-bellhouse;06-2022_sileby;03-2026_port-glasgow
+q25,unanswerable,What did RAIB find about the tram that overturned at Sandilands in Croydon?,
